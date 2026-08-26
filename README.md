@@ -10,9 +10,19 @@
 - 系統：macOS Catalina 10.15.7
 - RustDesk：1.4.8，Sciter UI，x86_64
 - 簽章：ad-hoc（未使用 Apple Developer ID、未公證）
-- 實機驗證：主介面可見、無啟動崩潰、自架伺服器路由穩定、可由舊 Mac 主動連線至另一台 Mac
+- 實機驗證：主介面可見、無啟動崩潰、自架伺服器路由穩定、可由 2012 MacBook Pro 連入 2011 MacBook Pro 並操作滑鼠與鍵盤
 
 這不是通用相容性保證。請保留原本可用的遠端連線工具作為回復路徑。
+
+## 最簡單的安裝方式
+
+1. 到 [GitHub Release](https://github.com/Bee-Breeze/rustdesk-1.4.8-sciter-catalina/releases/tag/v1.4.8-catalina.1) 下載 `RustDesk-1.4.8-Sciter-Catalina-Easy-Install.dmg`。
+2. 開啟 DMG。
+3. 將 `RustDesk Sciter 1.4.8 Catalina Test.app` 拖到旁邊的 `Applications` 捷徑。
+4. 到「應用程式」資料夾，第一次以右鍵選擇「打開」。
+5. 依 macOS 提示授予螢幕錄製與輔助使用權限，完整結束後再重開 App。
+
+DMG 已在 MacBookPro8,1 / macOS Catalina 10.15.7 實機完成掛載、App 簽章與內容驗證。
 
 ## 過程與主要發現
 
@@ -25,6 +35,7 @@
 7. **pkgconf 2.5.1 假設存在 Linux 的 `O_DIRECTORY`。** macOS overlay 在未定義時設為 `0`，即可完成 vcpkg 建置。
 8. **遠端桌面能不能連線，不能只看「Ready」。** 驗證同時包含伺服器 TCP 路徑、穩定取樣、實際開啟遠端桌面，以及確認沒有 key mismatch。
 9. **release binary 仍可能洩漏建置者路徑。** Rust 使用 `--remap-path-prefix`；vcpkg triplet 使用 `-ffile-prefix-map`。此外必須在重建 Opus 後清除 `magnum-opus` 的舊 rlib，否則 Cargo 仍會把帶有舊絕對路徑的靜態物件重新連入成品。
+10. **輔助使用勾選狀態不一定代表實際可注入鍵鼠。** ad-hoc 簽章的 App 重建後，macOS TCC 可能仍顯示舊授權，但 `PostEvent` 已因代碼要求不符而被拒絕。應只重置此 bundle ID 的 Accessibility 授權，由使用者重新勾選，完整重開 App 後再實測畫面、滑鼠與鍵盤。
 
 ## 固定版本
 
@@ -73,6 +84,16 @@ bash scripts/verify-catalina-test-app.sh \
 - 輔助使用
 - 螢幕錄製
 - 輸入監控（視系統提示）
+
+如果畫面正常，但滑鼠與鍵盤均無效，可在保留另一個已驗證遠端救援通道的前提下執行：
+
+```bash
+tccutil reset Accessibility com.esistere.rustdesk-sciter-148-catalina-test
+```
+
+接著由使用者在「系統偏好設定 → 安全性與隱私權 → 隱私權 → 輔助使用」重新勾選此 App，再完整重開 RustDesk。不要直接編輯 TCC 資料庫。
+
+完整開發、相容性修復、實機驗證與已知限制，詳見 [繁體中文結案報告](PROJECT-CLOSURE-REPORT.zh-TW.md)。
 
 ## 安全與隱私
 
